@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BagiRapi — Split Bill Anti-Drama</title>
+  <meta name="description" content="BagiRapi — kalkulator patungan adil dengan pajak/diskon proporsional, pembulatan aman, salin teks WA, dan struk PNG." />
+  <meta property="og:title" content="BagiRapi — Split Bill Anti-Drama" />
+  <meta property="og:description" content="Hitung patungan otomatis, salin format WhatsApp, dan unduh struk PNG tanpa login." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23020617'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='34' fill='%2334d399'%3E%E2%82%B9%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="stylesheet" href="styles.css" />
@@ -326,12 +331,18 @@
       const btn = document.getElementById('downloadPngBtn');
       const card = document.getElementById('receiptCard');
       btn.textContent = 'Memproses...';
-      const canvas = await html2canvas(card, { backgroundColor: '#020617', scale: 2 });
-      const a = document.createElement('a');
-      a.href = canvas.toDataURL('image/png');
-      a.download = 'bagirapi-struk.png';
-      a.click();
-      btn.textContent = 'Unduh Struk PNG';
+      try {
+        if (typeof html2canvas !== 'function') throw new Error('html2canvas unavailable');
+        const canvas = await html2canvas(card, { backgroundColor: '#020617', scale: 2 });
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'bagirapi-struk.png';
+        a.click();
+        btn.textContent = 'Terunduh!';
+      } catch {
+        btn.textContent = 'Gagal PNG';
+      }
+      setTimeout(() => (btn.textContent = 'Unduh Struk PNG'), 1600);
     };
 
     render();
