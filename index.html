@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BagiRapi — Split Bill Anti-Drama</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 sm:p-8">
+  <main class="max-w-2xl mx-auto space-y-5">
+    <header class="flex items-start justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-emerald-400">BagiRapi</h1>
+        <p class="text-sm text-slate-400">Patungan adil dengan pajak/diskon proporsional, pembulatan aman, salin teks WA, dan export struk PNG.</p>
+      </div>
+      <button id="resetBtn" class="text-xs px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-rose-500 hover:text-rose-300">
+        Reset
+      </button>
+    </header>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="personInput" type="text" placeholder="Nama orang (misal: Raka)" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        <button id="addPersonBtn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm">+ Orang</button>
+      </div>
+      <p id="personMsg" class="text-xs text-rose-400 hidden"></p>
+      <div id="peopleList" class="flex flex-wrap gap-2 text-sm"></div>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm pt-1">
+        <div class="flex items-center gap-2">
+          <label for="payerSelect" class="text-slate-400">Dibayar duluan oleh:</label>
+          <select id="payerSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm"></select>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="absorbDrift" type="checkbox" class="rounded" />
+          <span>Serap selisih bulat ke pembayar</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+      <form id="itemForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input id="itemName" type="text" placeholder="Item (misal: Mie Ayam)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        <input id="itemPrice" type="number" min="0" step="100" placeholder="Harga (Rp)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        <button type="submit" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg px-4 py-2 text-sm font-medium">+ Item</button>
+      </form>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <span class="text-slate-500 self-center mr-1">Tambah cepat:</span>
+        <button type="button" data-preset="10000" class="px-2 py-1 rounded bg-slate-950 border border-slate-800 hover:border-emerald-500/60">+10rb</button>
+        <button type="button" data-preset="25000" class="px-2 py-1 rounded bg-slate-950 border border-slate-800 hover:border-emerald-500/60">+25rb</button>
+        <button type="button" data-preset="50000" class="px-2 py-1 rounded bg-slate-950 border border-slate-800 hover:border-emerald-500/60">+50rb</button>
+      </div>
+      <div id="itemList" class="space-y-2 text-sm"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800 text-sm">
+        <label class="space-y-1">
+          <span class="text-slate-400">Pajak / Service (%)</span>
+          <input id="taxPct" type="number" min="0" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-slate-400">Diskon / Voucher (Rp)</span>
+          <input id="discountRp" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-slate-400">Pembulatan</span>
+          <select id="roundStep" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2">
+            <option value="1">Pas (Rp1)</option>
+            <option value="500">Ke Rp500</option>
+            <option value="1000">Ke Rp1.000</option>
+          </select>
+        </label>
+      </div>
+      <p id="discountWarn" class="text-xs text-amber-300 hidden"></p>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-semibold">Ringkasan Tagihan</h2>
+          <p id="driftBadge" class="text-xs text-slate-400"></p>
+        </div>
+        <div class="flex gap-2">
+          <button id="downloadPngBtn" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold px-3 py-1.5 rounded-lg">Unduh Struk PNG</button>
+          <button id="copyWaBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Salin Teks WA</button>
+        </div>
+      </div>
+
+      <div id="receiptCard" class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <span class="font-bold text-emerald-400 text-sm">BagiRapi</span>
+          <span id="receiptDate" class="text-[11px] text-slate-500"></span>
+        </div>
+        <pre id="summaryText" class="text-xs whitespace-pre-wrap text-slate-200 font-mono leading-relaxed"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'bagirapi_state';
+    const defaultState = () => ({
+      people: ['Kamu', 'Teman'],
+      payer: 'Kamu',
+      absorbDrift: true,
+      items: [],
+      taxPct: 10,
+      discountRp: 0,
+      roundStep: 1
+    });
+
+    const state = { ...defaultState(), ...(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {}) };
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const fmt = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
+    const roundTo = (val, step) => step > 1 ? Math.ceil(val / step) * step : Math.round(val);
+
+    function setPersonMsg(msg = '') {
+      const el = document.getElementById('personMsg');
+      el.textContent = msg;
+      el.classList.toggle('hidden', !msg);
+    }
+
+    function render() {
+      if (!state.people.length) state.people = ['Kamu'];
+      if (!state.people.includes(state.payer)) state.payer = state.people[0];
+
+      document.getElementById('receiptDate').textContent = new Date().toLocaleDateString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      });
+
+      document.getElementById('peopleList').innerHTML = state.people.map((p, i) =>
+        `<span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 flex items-center gap-1.5">
+          ${p}
+          ${state.people.length > 1 ? `<button data-del-person="${i}" class="text-slate-400 hover:text-rose-400">×</button>` : ''}
+        </span>`
+      ).join('');
+
+      const payerSel = document.getElementById('payerSelect');
+      payerSel.innerHTML = state.people.map(p => `<option value="${p}" ${p === state.payer ? 'selected' : ''}>${p}</option>`).join('');
+      document.getElementById('absorbDrift').checked = Boolean(state.absorbDrift);
+
+      document.getElementById('itemList').innerHTML = state.items.map((it, idx) => `
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2">
+          <div class="flex justify-between items-center">
+            <span class="font-medium">${it.name} — ${fmt(it.price)}</span>
+            <button data-del-item="${idx}" class="text-xs text-rose-400 hover:underline">Hapus</button>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs items-center">
+            ${state.people.map(p => {
+              const checked = it.shares.includes(p) ? 'checked' : '';
+              return `<label class="flex items-center gap-1 bg-slate-900 px-2 py-1 rounded border border-slate-800 cursor-pointer">
+                <input type="checkbox" data-item="${idx}" data-person="${p}" ${checked} />
+                <span>${p}</span>
+              </label>`;
+            }).join('')}
+            <button type="button" data-all-item="${idx}" class="text-emerald-400 hover:underline ml-1">Semua</button>
+            <button type="button" data-clear-item="${idx}" class="text-slate-400 hover:underline">Kosongkan</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('taxPct').value = state.taxPct;
+      document.getElementById('discountRp').value = state.discountRp;
+      document.getElementById('roundStep').value = String(state.roundStep);
+
+      const baseTotals = Object.fromEntries(state.people.map(p => [p, 0]));
+      let subtotal = 0;
+
+      for (const it of state.items) {
+        const buyers = it.shares.filter(p => p in baseTotals);
+        const targets = buyers.length ? buyers : state.people;
+        const share = it.price / targets.length;
+        subtotal += it.price;
+        targets.forEach(p => { baseTotals[p] += share; });
+      }
+
+      const taxAmount = subtotal * (Number(state.taxPct) / 100);
+      const rawDiscount = Number(state.discountRp) || 0;
+      const beforeDiscount = subtotal + taxAmount;
+      const effectiveDiscount = Math.min(rawDiscount, beforeDiscount);
+
+      const warnEl = document.getElementById('discountWarn');
+      if (rawDiscount > beforeDiscount && subtotal > 0) {
+        warnEl.textContent = `Diskon melebihi subtotal+pajak; dibatasi otomatis ke ${fmt(effectiveDiscount)} agar total tidak minus.`;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      const netAdjust = taxAmount - effectiveDiscount;
+      const targetTotal = Math.max(0, Math.round(subtotal + netAdjust));
+
+      const roundedMap = {};
+      let sumRounded = 0;
+
+      for (const p of state.people) {
+        const ratio = subtotal > 0 ? baseTotals[p] / subtotal : 1 / state.people.length;
+        const raw = Math.max(0, baseTotals[p] + netAdjust * ratio);
+        const rounded = roundTo(raw, Number(state.roundStep));
+        roundedMap[p] = rounded;
+        sumRounded += rounded;
+      }
+
+      const drift = sumRounded - targetTotal;
+      const driftBadge = document.getElementById('driftBadge');
+      if (subtotal === 0) {
+        driftBadge.textContent = 'Belum ada item';
+        driftBadge.className = 'text-xs text-slate-400';
+      } else if (drift === 0) {
+        driftBadge.textContent = 'Selisih pembulatan: Pas (Rp0)';
+        driftBadge.className = 'text-xs text-emerald-400';
+      } else {
+        const sign = drift > 0 ? '+' : '';
+        driftBadge.textContent = state.absorbDrift
+          ? `Selisih bulat ${sign}${fmt(drift)} diserap ke ${state.payer}`
+          : `Selisih bulat: ${sign}${fmt(drift)} (belum diserap)`;
+        driftBadge.className = 'text-xs text-amber-300';
+      }
+
+      const finalMap = { ...roundedMap };
+      if (state.absorbDrift && subtotal > 0 && drift !== 0) {
+        finalMap[state.payer] = Math.max(0, roundedMap[state.payer] - drift);
+      }
+
+      const lines = ['*BagiRapi — Ringkasan Patungan*', `Dibayar oleh: *${state.payer}*`, ''];
+      for (const p of state.people) {
+        const note = p === state.payer ? ' (talangan)' : ' -> transfer';
+        lines.push(`• ${p}: ${fmt(finalMap[p])}${note}`);
+      }
+      lines.push('');
+      lines.push(`Subtotal: ${fmt(subtotal)} | Pajak: ${fmt(taxAmount)} | Diskon: -${fmt(effectiveDiscount)}`);
+      lines.push(`*Total Tagihan: ${fmt(targetTotal)}*`);
+
+      document.getElementById('summaryText').textContent = lines.join('\n');
+      save();
+    }
+
+    document.getElementById('addPersonBtn').onclick = () => {
+      const inp = document.getElementById('personInput');
+      const name = inp.value.trim();
+      if (!name) return setPersonMsg('Nama peserta tidak boleh kosong.');
+      if (state.people.some(p => p.toLowerCase() === name.toLowerCase())) {
+        return setPersonMsg(`Nama "${name}" sudah ada.`);
+      }
+      setPersonMsg('');
+      state.people.push(name);
+      inp.value = '';
+      render();
+    };
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.onclick = () => {
+        const price = Number(btn.dataset.preset);
+        state.items.push({ name: `Item ${fmt(price)}`, price, shares: [...state.people] });
+        render();
+      };
+    });
+
+    document.getElementById('payerSelect').onchange = (e) => { state.payer = e.target.value; render(); };
+    document.getElementById('absorbDrift').onchange = (e) => { state.absorbDrift = e.target.checked; render(); };
+
+    document.getElementById('itemForm').onsubmit = (e) => {
+      e.preventDefault();
+      const nameEl = document.getElementById('itemName');
+      const priceEl = document.getElementById('itemPrice');
+      const name = nameEl.value.trim();
+      const price = Number(priceEl.value);
+      if (!name || !(price > 0)) return;
+      state.items.push({ name, price, shares: [...state.people] });
+      nameEl.value = '';
+      priceEl.value = '';
+      nameEl.focus();
+      render();
+    };
+
+    document.addEventListener('change', (e) => {
+      if (e.target.matches('input[type="checkbox"][data-item]')) {
+        const idx = Number(e.target.dataset.item);
+        const person = e.target.dataset.person;
+        const shares = state.items[idx].shares;
+        if (e.target.checked && !shares.includes(person)) shares.push(person);
+        if (!e.target.checked) state.items[idx].shares = shares.filter(x => x !== person);
+        render();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (e.target.dataset.delPerson !== undefined) {
+        const p = state.people[Number(e.target.dataset.delPerson)];
+        state.people = state.people.filter(x => x !== p);
+        state.items.forEach(it => { it.shares = it.shares.filter(x => x !== p); });
+        render();
+      }
+      if (e.target.dataset.delItem !== undefined) {
+        state.items.splice(Number(e.target.dataset.delItem), 1);
+        render();
+      }
+      if (e.target.dataset.allItem !== undefined) {
+        state.items[Number(e.target.dataset.allItem)].shares = [...state.people];
+        render();
+      }
+      if (e.target.dataset.clearItem !== undefined) {
+        state.items[Number(e.target.dataset.clearItem)].shares = [];
+        render();
+      }
+    });
+
+    document.getElementById('taxPct').oninput = (e) => { state.taxPct = Math.max(0, Number(e.target.value) || 0); render(); };
+    document.getElementById('discountRp').oninput = (e) => { state.discountRp = Math.max(0, Number(e.target.value) || 0); render(); };
+    document.getElementById('roundStep').onchange = (e) => { state.roundStep = Number(e.target.value) || 1; render(); };
+
+    document.getElementById('resetBtn').onclick = () => {
+      if (!confirm('Reset semua item dan pengaturan tagihan?')) return;
+      Object.assign(state, defaultState());
+      setPersonMsg('');
+      render();
+    };
+
+    document.getElementById('copyWaBtn').onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById('summaryText').textContent);
+      const btn = document.getElementById('copyWaBtn');
+      btn.textContent = 'Tersalin!';
+      setTimeout(() => (btn.textContent = 'Salin Teks WA'), 1500);
+    };
+
+    document.getElementById('downloadPngBtn').onclick = async () => {
+      const btn = document.getElementById('downloadPngBtn');
+      const card = document.getElementById('receiptCard');
+      btn.textContent = 'Memproses...';
+      const canvas = await html2canvas(card, { backgroundColor: '#020617', scale: 2 });
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'bagirapi-struk.png';
+      a.click();
+      btn.textContent = 'Unduh Struk PNG';
+    };
+
+    render();
+  </script>
+</body>
+</html>
