@@ -20,9 +20,18 @@
         <h1 class="text-2xl font-bold text-emerald-400">BagiRapi</h1>
         <p class="text-sm text-slate-400">Patungan adil dengan pajak/diskon proporsional, pembulatan aman, salin teks WA, dan export struk PNG.</p>
       </div>
-      <button id="resetBtn" class="text-xs px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-rose-500 hover:text-rose-300">
-        Reset
-      </button>
+      <div class="flex flex-wrap gap-1.5">
+        <button id="exportJsonBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-emerald-500 hover:text-emerald-300">
+          Export JSON
+        </button>
+        <label class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-cyan-500 hover:text-cyan-300 cursor-pointer">
+          Import JSON
+          <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+        <button id="resetBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-rose-500 hover:text-rose-300">
+          Reset
+        </button>
+      </div>
     </header>
 
     <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
@@ -312,6 +321,34 @@
     document.getElementById('taxPct').oninput = (e) => { state.taxPct = Math.max(0, Number(e.target.value) || 0); render(); };
     document.getElementById('discountRp').oninput = (e) => { state.discountRp = Math.max(0, Number(e.target.value) || 0); render(); };
     document.getElementById('roundStep').onchange = (e) => { state.roundStep = Number(e.target.value) || 1; render(); };
+
+    document.getElementById('exportJsonBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'bagirapi-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById('importJsonInput').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.people) || !Array.isArray(parsed.items)) {
+          return setPersonMsg('Format JSON backup tidak valid.');
+        }
+        Object.assign(state, defaultState(), parsed);
+        setPersonMsg('');
+        render();
+      } catch {
+        setPersonMsg('Gagal membaca file JSON.');
+      } finally {
+        e.target.value = '';
+      }
+    };
 
     document.getElementById('resetBtn').onclick = () => {
       if (!confirm('Reset semua item dan pengaturan tagihan?')) return;
